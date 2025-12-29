@@ -1,0 +1,314 @@
+**** CONFIG STEPS ##############
+
+1. Basic settings to all devices plus ssh on the routers and 13 switches.
+
+2. VLANs assignment plus all access and trunk ports on 12 and 13 switches.
+
+3. Switchport security to finance department.
+
+14. Subnetting and IP addressing
+
+5. OSPF on the routers and 13 switches.
+
+6. Static IP address to serverRoom devices.
+
+7. DHCP server device configuratiuons.
+
+8. Inter-VLAN routing on the 13 switches plus ip dhcp helper addresses.
+
+9. Wireless network configurations.
+
+10. PAT + Access Control List
+
+10.1.1 Default statique route
+
+11. Verifying and testing configurations.
+
+############################# L2  SW CONFIG ###########################
+ 
+en 
+conf t
+hostname Sales-SW
+banner motd# No Unauthorised Access !!!!  #
+no ip domain lookup
+line console 0
+passw cisco
+login
+exit
+
+
+enable password cisco
+services password-encrypton
+------------------------------------------------
+en 
+conf t
+hostname SERVERROOM-SW
+line console 0
+passw cisco
+login
+exit
+
+enable password cisco
+no ip domain lookup
+banner motd # No Unauthorised Access !!!!  #
+SERvice PASSword-encryption 
+
+do wr
+----------------------------------------
+en 
+conf t
+hostname MUL-SW2-SW
+line console 0
+passw cisco
+login
+exit
+
+enable password cisco
+no ip domain lookup
+banner motd # No Unauthorised Access !!!!  #
+SERvice PASSword-encryption 
+
+ip domain name cisco.net
+username admin password cisco
+crypto key generate rsa 
+1024
+
+line vty 0 15
+login local 
+transport input ssh  
+exit
+
+do wr
+----------------------------------------------------------------
+en 
+conf t
+hostname CORE-R2
+line console 0
+passw cisco
+login
+exit
+
+enable password cisco
+no ip domain lookup
+banner motd # No Unauthorised Access !!!!  #
+SERvice PASSword-encryption 
+
+ip domain name cisco.net
+username admin password cisco
+crypto key generate rsa 
+1024
+
+line vty 0 15
+login local 
+transport input ssh  
+exit
+
+ip ssh version 2
+
+############################# trunk #########################
+
+int range f0/1-2
+sw mode trunk 
+exit
+
+vlan 60
+name SERVER-ROOM
+vlan 99
+name BlackHole 
+exit
+
+int range f0/3-24
+sw mode acces 
+sw access vlan 60
+exit
+
+
+int range g0/1-2
+sw mode access 
+sw access vlan 99
+
+
+do wr
+--------------------ip secrurity for finances-----------
+int f0/3-24
+sw port-sec maximum 1
+sw port-sec mac-add sticky
+sw port-sec violation shutdown
+do wr
+
+do show por secu
+################################## config lsw l3##################
+int range gig1/0/3-8 
+switchport mode trunk
+
+vlan 10
+name Sales
+Vlan 20
+name HR
+vlan 30
+name Finance
+Vlan 40
+name Admin
+vlan 50
+name ICT
+Vlan 60
+name ServerRoom
+
+exit 
+do wr
+################################## config ip add for  swl3##################
+conf t
+int range gig1/0/1-2
+no sw
+exit
+do wr
+################################## config routing ospf protocole ##################
+
+---------------for sw l3----------------
+ip routing 
+router ospf 10
+router-id 1.1.1.1
+network 172.16.1.0   0.0.0.127 area 0
+network 172.16.1.128 0.0.0.127 area 0
+network 172.16.2.0   0.0.0.127 area 0
+network 172.16.2.128 0.0.0.127 area 0
+network 172.16.3.0   0.0.0.127 area 0
+network 172.16.3.128 0.0.0.15 area 0
+
+network 172.16.3.152 0.0.0.3 area 0
+network 172.16.3.156 0.0.0.3 area 0
+network 172.16.3.144 0.0.0.3 area 0
+network 172.16.3.148 0.0.0.3 area 0
+exit
+do wr
+ ------------------------------------------------------------------------
+
+ip routing 
+router ospf 10
+router-id 2.2.2.2
+network 172.16.1.0   0.0.0.127 area 0
+network 172.16.1.128 0.0.0.127 area 0
+network 172.16.2.0   0.0.0.127 area 0
+network 172.16.2.128 0.0.0.127 area 0
+network 172.16.3.0   0.0.0.127 area 0
+network 172.16.3.128 0.0.0.15 area 0
+network 172.16.3.152 0.0.0.3 area 0
+network 172.16.3.156 0.0.0.3 area 0
+
+network 172.16.3.152 0.0.0.3 area 0
+network 172.16.3.156 0.0.0.3 area 0
+
+
+exit
+do wr
+--------------------------------------------------------
+ip routing 
+router ospf 10
+router-id 3.3.3.3
+network 172.16.3.144 0.0.0.3 area 0
+network 172.16.3.152 0.0.0.3 area 0
+network 195.136.17.8  0.0.0.3 area 0
+network 195.136.17.4  0.0.0.3 area 0
+exit
+do wr
+--------------------------------------------------
+ip routing 
+router ospf 10
+router-id 4.4.4.4
+network 172.16.3.148 0.0.0.3 area 0
+network 172.16.3.156 0.0.0.3 area 0
+network 195.136.17.8  0.0.0.3 area 0
+network 195.136.17.12  0.0.0.3 area 0
+exit
+do wr
+---------------------------------------------------
+ip routing 
+router ospf 10
+router-id 5.5.5.5
+network 195.136.17.0  0.0.0.3 area 0
+network 195.136.17.8  0.0.0.3 area 0
+
+ip routing 
+router ospf 10
+router-id 5.5.5.5
+network 195.136.17.4 0.0.0.3 area 0
+network 195.136.17.12 0.0.0.3 area 0
+
+################################## config server dhcp and dns##################
+www.lopes.com 
+172.16.3.131
+################################## config inter-vlan sw l3 ##################
+int vlan 10
+no shut
+ip add 172.16.1.1 255.255.255.128
+ip helper-address 172.16.3.130
+exit
+
+int vlan 20
+no shut
+ip add 172.16.1.129 255.255.255.128
+ip helper-address 172.16.3.130
+exit
+
+int vlan 30
+no shut
+ip add 172.16.2.1 255.255.255.128
+ip helper-address 172.16.3.130
+exit
+
+int vlan 40
+no shut
+ip add 172.16.2.129 255.255.255.128
+ip helper-address 172.16.3.130
+exit
+
+int vlan 50
+no shut
+ip add 172.16.3.1 255.255.255.128
+ip helper-address 172.16.3.130
+exit
+
+int vlan 60
+no shut
+ip add 172.16.3.129 255.255.255.240
+ip helper-address 172.16.3.130
+exit
+
+
+do wr
+##########################access point config ###############◘
+acces point 
+Access SALES
+pawd:lopes123456
+
+##########################config Nat (pat) ###############◘
+router core 
+ip nat inside source list 1 interface serial0/3/0 oveload 
+ip nat inside source list 1 interface serial0/3/1 oveload 
+
+access-list 1 permit 172.16.1.0 0.0.0.127
+access-list 1 permit 172.16.1.128 0.0.0.127
+access-list 1 permit 172.16.2.0 0.0.0.127
+access-list 1 permit 172.16.2.128 0.0.0.127
+access-list 1 permit 172.16.3.0 0.0.0.127
+access-list 1 permit 172.16.3.128 0.0.0.15
+
+
+int range g0/1-2 
+ip nat inside 
+exit 
+int serial0/3/0
+ip nat outside
+exit
+int serial0/3/1
+ip nat outside
+
+exit 
+do wr
+-------------------------------
+
+ip route 0.0.0.0 0.0.0.0 se0/3/0 
+ip route 0.0.0.0 0.0.0.0 se0/3/1 70
+
+exit 
+do wr
